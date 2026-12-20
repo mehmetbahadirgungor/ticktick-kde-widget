@@ -30,7 +30,7 @@ A KDE Plasma 6 widget that shows your TickTick tasks on the desktop and in panel
 ## Installation
 
 ```bash
-git clone https://github.com/hiddenpunk/ticktick-kde-widget.git
+git clone https://github.com/mehmetbahadirgungor/ticktick-kde-widget.git
 cd ticktick-kde-widget
 kpackagetool6 --type Plasma/Applet --install .
 ```
@@ -154,7 +154,7 @@ TickTick görevlerini KDE Plasma 6 masaüstünde ve panelde gösteren bir widget
 ## Kurulum
 
 ```bash
-git clone https://github.com/hiddenpunk/ticktick-kde-widget.git
+git clone https://github.com/mehmetbahadirgungor/ticktick-kde-widget.git
 cd ticktick-kde-widget
 kpackagetool6 --type Plasma/Applet --install .
 ```
