@@ -73,7 +73,7 @@ The widget ships with **English** and **Türkçe**. The default setting is **Sys
 
 The helper script receives the selected language from the widget (`--lang en|tr`), so group headings, dates, warnings and error messages always match the UI. Direct CLI calls auto-detect the language from `TICKTICK_WIDGET_LANG`, `LANGUAGE`, `LC_ALL`, `LC_MESSAGES` or `LANG` (falling back to English), or accept `--lang en|tr`.
 
-Translations live in `contents/ui/i18n.js` (QML) and `contents/scripts/ticktick_widget.py` (helper). To add a language, add a dictionary in both files and add an option to the language selector in `contents/ui/ConfigGeneral.qml`.
+Translations live in `contents/ui/i18n.js` (QML) and `contents/scripts/ticktick_widget.py` (helper). To add a language: add its code to `SUPPORTED_LANGUAGES` and a full dictionary in both files, then add an option to the language selector in `contents/ui/ConfigGeneral.qml`.
 
 ## How it works
 
@@ -197,7 +197,7 @@ Widget **İngilizce** ve **Türkçe** destekler. Varsayılan **Sistem varsayıla
 
 Yardımcı betik seçilen dili widget'tan alır (`--lang en|tr`); grup başlıkları, tarihler, uyarılar ve hata mesajları da arayüzle aynı dilde olur. Doğrudan komut satırından çalıştırırken dil `TICKTICK_WIDGET_LANG`, `LANGUAGE`, `LC_ALL`, `LC_MESSAGES` veya `LANG` üzerinden otomatik algılanır (varsayılan İngilizce), ya da `--lang en|tr` verilebilir.
 
-Çeviriler `contents/ui/i18n.js` (QML) ve `contents/scripts/ticktick_widget.py` (yardımcı betik) içinde tutulur. Yeni dil eklemek için iki dosyaya bir sözlük ekleyip `contents/ui/ConfigGeneral.qml` içindeki dil seçiciye seçenek eklemek yeterli.
+Çeviriler `contents/ui/i18n.js` (QML) ve `contents/scripts/ticktick_widget.py` (yardımcı betik) içinde tutulur. Yeni dil eklemek için iki dosyada `SUPPORTED_LANGUAGES` listesine dil kodunu ve tam bir sözlük ekleyip `contents/ui/ConfigGeneral.qml` içindeki dil seçiciye seçenek eklemek yeterli.
 
 ## Nasıl çalışır?
 

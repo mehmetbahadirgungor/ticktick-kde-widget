@@ -85,18 +85,24 @@ var TRANSLATIONS = {
 
 function resolveLanguage(setting, systemLocaleName) {
     var selected = String(setting || "auto").toLowerCase();
-    if (selected === "en" || selected === "tr") {
-        return selected;
+    for (var i = 0; i < SUPPORTED_LANGUAGES.length; ++i) {
+        if (selected === SUPPORTED_LANGUAGES[i]) {
+            return SUPPORTED_LANGUAGES[i];
+        }
     }
-    var locale = String(systemLocaleName || "en").toLowerCase();
-    if (locale === "tr" || locale.indexOf("tr_") === 0 || locale.indexOf("tr-") === 0) {
-        return "tr";
+    var locale = String(systemLocaleName || "en").toLowerCase().replace(/-/g, "_");
+    for (var j = 0; j < SUPPORTED_LANGUAGES.length; ++j) {
+        var code = SUPPORTED_LANGUAGES[j];
+        if (locale === code || locale.indexOf(code + "_") === 0) {
+            return code;
+        }
     }
     return "en";
 }
 
 function tr(lang, key, args) {
-    var code = (lang === "tr") ? "tr" : "en";
+    var requested = String(lang || "").toLowerCase();
+    var code = SUPPORTED_LANGUAGES.indexOf(requested) >= 0 ? requested : "en";
     var table = TRANSLATIONS[code] || TRANSLATIONS.en;
     var value = table[key];
     if (value === undefined) {

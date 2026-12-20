@@ -125,10 +125,9 @@ MESSAGES = {
 
 def pick_language(value: str | None) -> str | None:
     raw = str(value or "").strip().lower().replace("-", "_")
-    if raw == "tr" or raw.startswith("tr_"):
-        return "tr"
-    if raw == "en" or raw.startswith("en_"):
-        return "en"
+    for code in SUPPORTED_LANGUAGES:
+        if raw == code or raw.startswith(code + "_"):
+            return code
     return None
 
 
