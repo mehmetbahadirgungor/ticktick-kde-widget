@@ -8,6 +8,10 @@ Item {
     id: rep
     property var widget
 
+    function t(key, args) {
+        return widget ? widget.tr(key, args) : "";
+    }
+
     Layout.minimumWidth: Kirigami.Units.gridUnit * 17
     Layout.preferredWidth: Kirigami.Units.gridUnit * 21
     Layout.minimumHeight: Kirigami.Units.gridUnit * 8
@@ -57,16 +61,16 @@ Item {
         var c = w.counts || {};
         var parts = [];
         if ((c.today || 0) > 0) {
-            parts.push(c.today + " bugün");
+            parts.push(rep.t("summary.today", [c.today]));
         }
         if ((c.overdue || 0) > 0) {
-            parts.push(c.overdue + " geciken");
+            parts.push(rep.t("summary.overdue", [c.overdue]));
         }
         if ((c.tomorrow || 0) > 0) {
-            parts.push(c.tomorrow + " yarın");
+            parts.push(rep.t("summary.tomorrow", [c.tomorrow]));
         }
         if (parts.length === 0) {
-            return "Planlanmış görev yok";
+            return rep.t("summary.none");
         }
         return parts.join(" · ");
     }
@@ -83,13 +87,13 @@ Item {
 
     function priorityText(p) {
         if (p >= 5) {
-            return "Yüksek";
+            return rep.t("priority.high");
         }
         if (p >= 3) {
-            return "Orta";
+            return rep.t("priority.medium");
         }
         if (p >= 1) {
-            return "Düşük";
+            return rep.t("priority.low");
         }
         return "";
     }
@@ -151,7 +155,7 @@ Item {
 
             PlasmaComponents3.ToolButton {
                 icon.name: "view-refresh"
-                text: "Yenile"
+                text: rep.t("button.refresh")
                 display: PlasmaComponents3.AbstractButton.IconOnly
                 enabled: !rep.widget.loading
                 onClicked: rep.widget.refresh(true)
@@ -159,7 +163,7 @@ Item {
 
             PlasmaComponents3.ToolButton {
                 icon.name: "window-new"
-                text: "TickTick'u aç"
+                text: rep.t("button.openApp")
                 display: PlasmaComponents3.AbstractButton.IconOnly
                 onClicked: rep.widget.openTickTick()
             }
@@ -183,7 +187,7 @@ Item {
 
                 Text {
                     Layout.alignment: Qt.AlignHCenter
-                    text: "Görevler yükleniyor…"
+                    text: rep.t("loading.tasks")
                     color: Kirigami.Theme.disabledTextColor
                 }
             }
@@ -212,7 +216,7 @@ Item {
                 Text {
                     Layout.fillWidth: true
                     visible: rep.widget.errorCode === "token_missing"
-                    text: "Token dosyası: ~/.config/ticktick-widget/token"
+                    text: rep.t("error.tokenFile")
                     font: Kirigami.Theme.smallFont
                     color: Kirigami.Theme.disabledTextColor
                     wrapMode: Text.Wrap
@@ -221,7 +225,7 @@ Item {
 
                 PlasmaComponents3.Button {
                     Layout.alignment: Qt.AlignHCenter
-                    text: "Tekrar Dene"
+                    text: rep.t("button.retry")
                     icon.name: "view-refresh"
                     onClicked: rep.widget.refresh(true)
                 }
@@ -243,7 +247,7 @@ Item {
 
                 Text {
                     Layout.fillWidth: true
-                    text: "Önümüzdeki günler için planlanmış görev yok"
+                    text: rep.t("empty.noTasks")
                     color: Kirigami.Theme.disabledTextColor
                     wrapMode: Text.Wrap
                     horizontalAlignment: Text.AlignHCenter
@@ -336,13 +340,13 @@ Item {
 
                                 PlasmaComponents3.MenuItem {
                                     icon.name: "checkmark"
-                                    text: "Tamamla"
+                                    text: rep.t("menu.complete")
                                     onTriggered: rep.widget.applyTaskAction("complete", { id: modelData.id, projectId: modelData.projectId })
                                 }
 
                                 PlasmaComponents3.MenuItem {
                                     icon.name: "dialog-cancel"
-                                    text: "Yapmayacağım"
+                                    text: rep.t("menu.wontDo")
                                     onTriggered: rep.widget.applyTaskAction("abandon", { id: modelData.id, projectId: modelData.projectId })
                                 }
                             }
@@ -432,7 +436,7 @@ Item {
                         visible: modelData.kind === "more"
                         anchors.left: parent.left
                         anchors.leftMargin: Kirigami.Units.gridUnit + Kirigami.Units.smallSpacing
-                        text: modelData.kind === "more" ? "+" + modelData.hidden + " görev daha" : ""
+                        text: modelData.kind === "more" ? rep.t("list.more", [modelData.hidden]) : ""
                         font: Kirigami.Theme.smallFont
                         color: Kirigami.Theme.disabledTextColor
                     }
@@ -446,7 +450,7 @@ Item {
             spacing: Kirigami.Units.smallSpacing
 
             Text {
-                text: rep.widget.lastUpdatedTime.length > 0 ? "Güncellendi: " + rep.widget.lastUpdatedTime : ""
+                text: rep.widget.lastUpdatedTime.length > 0 ? rep.t("footer.updated", [rep.widget.lastUpdatedTime]) : ""
                 font: Kirigami.Theme.smallFont
                 color: Kirigami.Theme.disabledTextColor
             }
@@ -457,7 +461,7 @@ Item {
 
             Text {
                 visible: (rep.widget.counts.total || 0) > 0
-                text: (rep.widget.counts.total || 0) + " görev"
+                text: rep.t("footer.tasks", [rep.widget.counts.total || 0])
                 font: Kirigami.Theme.smallFont
                 color: Kirigami.Theme.disabledTextColor
             }

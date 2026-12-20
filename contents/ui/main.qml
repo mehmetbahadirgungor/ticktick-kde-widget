@@ -3,11 +3,15 @@ import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasma5support as Plasma5Support
 
+import "i18n.js" as I18n
+
 PlasmoidItem {
     id: root
 
     readonly property string helperPath: decodeURIComponent(Qt.resolvedUrl("../scripts/ticktick_widget.py").toString().replace(/^file:\/\//, ""))
     readonly property string pythonBin: "/usr/bin/env"
+    readonly property string cfgLanguage: String(plasmoid.configuration.language || "auto")
+    readonly property string uiLanguage: I18n.resolveLanguage(cfgLanguage, Qt.locale().name)
 
     readonly property int cfgRefreshInterval: Math.max(30, Number(plasmoid.configuration.refreshInterval) || 120)
     readonly property int cfgDaysAhead: Math.min(13, Math.max(1, Number(plasmoid.configuration.daysAhead) || 7))
@@ -36,13 +40,13 @@ PlasmoidItem {
     toolTipMainText: "TickTick"
     toolTipSubText: {
         if (!loadedOnce) {
-            return loading ? "Görevler yükleniyor…" : "";
+            return tr("tooltip.loading");
         }
         if (errorCode.length > 0) {
             return errorMessage;
         }
         var c = counts || {};
-        return "Bugün: " + (c.today || 0) + " · Geciken: " + (c.overdue || 0) + " · Toplam: " + (c.total || 0);
+        return tr("tooltip.summary", [c.today || 0, c.overdue || 0, c.total || 0]);
     }
 
     fullRepresentation: FullRepresentation { widget: root }
@@ -52,8 +56,12 @@ PlasmoidItem {
         return "'" + String(value).replace(/'/g, "'\\''") + "'";
     }
 
+    function tr(key, args) {
+        return I18n.tr(uiLanguage, key, args || []);
+    }
+
     function helperCommand(args) {
-        return pythonBin + " python3 " + shellQuote(helperPath) + " " + args;
+        return pythonBin + " python3 " + shellQuote(helperPath) + " --lang " + shellQuote(uiLanguage) + " " + args;
     }
 
     function dataCommand(force) {
@@ -179,7 +187,7 @@ PlasmoidItem {
         if (!result) {
             if (!loadedOnce) {
                 errorCode = "helper";
-                errorMessage = "Yardımcı betikten geçerli yanıt alınamadı.";
+                errorMessage = tr("error.helperResponse");
             }
             return;
         }
@@ -199,7 +207,7 @@ PlasmoidItem {
             groups = [];
             counts = { overdue: 0, today: 0, tomorrow: 0, upcoming: 0, total: 0 };
             errorCode = result.error || "error";
-            errorMessage = result.message || "Bilinmeyen bir hata oluştu.";
+            errorMessage = result.message || tr("error.unknown");
             warningMessage = "";
         }
     }
@@ -215,7 +223,7 @@ PlasmoidItem {
             return;
         }
         if (!/^[A-Za-z0-9_-]+$/.test(task.id) || !/^[A-Za-z0-9_-]+$/.test(task.projectId)) {
-            actionError = "Geçersiz görev kimliği.";
+            actionError = tr("error.invalidTaskId");
             actionErrorTimer.restart();
             return;
         }
@@ -232,7 +240,7 @@ PlasmoidItem {
             pendingActions = ({});
             optimisticRemoved = ({});
             applyFilter();
-            actionError = "İşlem tamamlanamadı (geçersiz yanıt).";
+            actionError = tr("error.actionInvalidResponse");
             actionErrorTimer.restart();
             refresh(true);
             return;
@@ -251,7 +259,7 @@ PlasmoidItem {
             groups = [];
             counts = { overdue: 0, today: 0, tomorrow: 0, upcoming: 0, total: 0 };
             errorCode = result.error;
-            errorMessage = result.message || "Yetkilendirme hatası.";
+            errorMessage = result.message || tr("error.auth");
             warningMessage = "";
         } else {
             if (taskId) {
@@ -260,7 +268,7 @@ PlasmoidItem {
                 optimisticRemoved = ({});
                 applyFilter();
             }
-            actionError = result.message || "Görev güncellenemedi.";
+            actionError = result.message || tr("error.taskUpdate");
             actionErrorTimer.restart();
         }
     }
@@ -307,7 +315,7 @@ PlasmoidItem {
             appSource.disconnectSource(source);
             var result = root.parseOutput(data.stdout || "");
             if (result && !result.ok) {
-                root.actionError = result.message || "TickTick uygulaması açılamadı.";
+                root.actionError = result.message || root.tr("error.openApp");
                 actionErrorTimer.restart();
             }
         }
@@ -336,4 +344,5 @@ PlasmoidItem {
     onCfgShowOverdueChanged: if (root.ready) root.refresh(true)
     onCfgMaxPerGroupChanged: if (root.ready) root.refresh(true)
     onCfgRefreshIntervalChanged: if (root.ready) root.refresh(true)
+    onUiLanguageChanged: if (root.ready) root.refresh(true)
 }

@@ -41,7 +41,7 @@ class WidgetHelperTests(unittest.TestCase):
         self.server.server_close()
         self.thread.join(timeout=5)
 
-    def _run(self, *args: str, extra_env: dict[str, str] | None = None) -> dict:
+    def _run(self, *args: str, extra_env: dict[str, str] | None = None, lang: str | None = "tr") -> dict:
         env = os.environ.copy()
         env.update(
             {
@@ -51,8 +51,12 @@ class WidgetHelperTests(unittest.TestCase):
         )
         if extra_env:
             env.update(extra_env)
+        cmd = [sys.executable, str(HELPER)]
+        if lang is not None:
+            cmd.extend(["--lang", lang])
+        cmd.extend(map(str, args))
         proc = subprocess.run(
-            [sys.executable, str(HELPER), *map(str, args)],
+            cmd,
             capture_output=True,
             text=True,
             env=env,
@@ -94,6 +98,79 @@ class WidgetHelperTests(unittest.TestCase):
         all_ids = {t["id"] for g in data["groups"] for t in g["tasks"]}
         for tid in ("t_done", "t_nodate", "t_far"):
             self.assertNotIn(tid, all_ids)
+
+    def test_language_selection_and_fallbacks(self) -> None:
+        english = self._run("widget-data", "--force", lang="en")
+        self.assertTrue(english["ok"])
+        en_groups = {g["key"]: g for g in english["groups"]}
+        self.assertEqual(
+            [g["title"] for g in english["groups"]],
+            ["Overdue", "Today", "Tomorrow", "Upcoming"],
+        )
+        self.assertEqual(en_groups["overdue"]["tasks"][0]["projectName"], "Inbox")
+        self.assertEqual(en_groups["today"]["tasks"][0]["timeLabel"], "All day")
+
+        base_env = {
+            "TICKTICK_WIDGET_LANG": "",
+            "LANGUAGE": "",
+            "LC_ALL": "",
+            "LC_MESSAGES": "",
+        }
+        auto_en = self._run(
+            "widget-data", "--force", lang=None, extra_env={**base_env, "LANG": "en_US.UTF-8"}
+        )
+        self.assertEqual(
+            [g["title"] for g in auto_en["groups"]],
+            ["Overdue", "Today", "Tomorrow", "Upcoming"],
+        )
+
+        auto_tr = self._run(
+            "widget-data", "--force", lang=None, extra_env={**base_env, "LANG": "tr_TR.UTF-8"}
+        )
+        tr_groups = {g["key"]: g for g in auto_tr["groups"]}
+        self.assertEqual(
+            [g["title"] for g in auto_tr["groups"]],
+            ["Geciken", "Bugün", "Yarın", "Yaklaşan"],
+        )
+        self.assertEqual(tr_groups["overdue"]["tasks"][0]["projectName"], "Gelen Kutusu")
+        self.assertEqual(tr_groups["today"]["tasks"][0]["timeLabel"], "Tüm gün")
+
+        env_override = self._run(
+            "widget-data",
+            "--force",
+            lang=None,
+            extra_env={**base_env, "LANG": "tr_TR.UTF-8", "TICKTICK_WIDGET_LANG": "en"},
+        )
+        self.assertEqual(
+            [g["title"] for g in env_override["groups"]],
+            ["Overdue", "Today", "Tomorrow", "Upcoming"],
+        )
+
+        invalid_en = self._run("complete", "p1;rm", "t_today1", lang="en")
+        self.assertEqual(invalid_en["error"], "invalid_id")
+        self.assertEqual(invalid_en["message"], "Invalid task or project ID.")
+        invalid_tr = self._run("complete", "p1;rm", "t_today1", lang="tr")
+        self.assertEqual(invalid_tr["message"], "Geçersiz görev veya proje kimliği.")
+
+        missing_en = self._run(
+            "widget-data",
+            "--force",
+            lang="en",
+            extra_env={"TICKTICK_WIDGET_TOKEN_FILE": str(self.home / "missing-token")},
+        )
+        self.assertEqual(missing_en["error"], "token_missing")
+        self.assertIn("TickTick API token was not found", missing_en["message"])
+        missing_tr = self._run(
+            "widget-data",
+            "--force",
+            lang="tr",
+            extra_env={"TICKTICK_WIDGET_TOKEN_FILE": str(self.home / "missing-token")},
+        )
+        self.assertIn("TickTick API token'ı bulunamadı", missing_tr["message"])
+
+        unknown = self._run("bogus", lang="en")
+        self.assertEqual(unknown["error"], "usage")
+        self.assertEqual(unknown["message"], "Unknown command: bogus")
 
     def test_show_overdue_toggle(self) -> None:
         data = self._run("widget-data", "--days-ahead", "7", "--show-overdue", "0", "--max", "50", "--force")

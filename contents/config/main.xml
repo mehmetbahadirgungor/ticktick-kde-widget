@@ -6,20 +6,24 @@
   <kcfgfile name=""/>
 
   <group name="General">
+    <entry name="language" type="String">
+      <label>Language (auto, en, tr)</label>
+      <default>auto</default>
+    </entry>
     <entry name="refreshInterval" type="Int">
-      <label>Yenileme aralığı (saniye)</label>
+      <label>Refresh interval (seconds)</label>
       <default>120</default>
     </entry>
     <entry name="daysAhead" type="Int">
-      <label>Kaç gün ilerisi gösterilsin</label>
+      <label>Days ahead</label>
       <default>7</default>
     </entry>
     <entry name="showOverdue" type="Bool">
-      <label>Geciken görevleri göster</label>
+      <label>Show overdue tasks</label>
       <default>true</default>
     </entry>
     <entry name="maxPerGroup" type="Int">
-      <label>Grup başına en fazla görev</label>
+      <label>Maximum tasks per group</label>
       <default>10</default>
     </entry>
   </group>

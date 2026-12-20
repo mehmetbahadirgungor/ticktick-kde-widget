@@ -33,21 +33,149 @@ HTTP_TIMEOUT = 15
 LAST_CACHE_TTL = 25
 PROJECTS_CACHE_TTL = 900
 
-MONTHS_TR = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"]
 ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,96}$")
 ISO_RE = re.compile(
     r"^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2}):(\d{2})(?:\.(\d+))?\s*(Z|[+-]\d{2}:?\d{2})?$"
 )
 
-TOKEN_MISSING_MESSAGE = (
-    "TickTick API token'ı bulunamadı. TickTick web arayüzünde (Ayarlar → Hesap → API Token) "
-    "bir token oluşturup ~/.config/ticktick-widget/token dosyasına kaydet."
-)
-AUTH_ERROR_MESSAGE = (
-    "API token'ı geçersiz veya yetkisiz (HTTP {status}). TickTick web arayüzünden "
-    "(Ayarlar → Hesap → API Token) yeni bir token oluşturup ~/.config/ticktick-widget/token "
-    "dosyasını güncelle."
-)
+SUPPORTED_LANGUAGES = ("en", "tr")
+ACTIVE_LANG = "en"
+
+MESSAGES = {
+    "en": {
+        "token_missing": (
+            "TickTick API token was not found. In the TickTick web app (Settings → Account → API Token), "
+            "create a token and save it to ~/.config/ticktick-widget/token."
+        ),
+        "auth_error": (
+            "The API token is invalid or unauthorized (HTTP {status}). In the TickTick web app "
+            "(Settings → Account → API Token), create a new token and update "
+            "~/.config/ticktick-widget/token."
+        ),
+        "rate_limit": "TickTick API rate limit exceeded (HTTP 429). Try again in a little while.",
+        "api_error_prefix": "TickTick API error (HTTP {status})",
+        "api_unreachable": "Could not reach TickTick",
+        "network_error": "Network error: {reason}",
+        "timeout": "Request timed out.",
+        "bad_response": "Could not parse API response.",
+        "task_info_missing": "Could not get task details.",
+        "invalid_id": "Invalid task or project ID.",
+        "app_not_found": (
+            "TickTick application was not found. Install the desktop app, make sure `ticktick` is on "
+            "your PATH, or install the Flatpak version, or open TickTick manually."
+        ),
+        "app_launch_failed": "Could not launch TickTick: {error}",
+        "usage_none": "No command specified (widget-data, complete, abandon, open-app, test, token-status).",
+        "usage_complete": "Usage: complete <projectId> <taskId>",
+        "usage_abandon": "Usage: abandon <projectId> <taskId>",
+        "unknown_command": "Unknown command: {cmd}",
+        "untitled": "(untitled)",
+        "inbox": "Inbox",
+        "project_default": "Project",
+        "group_overdue": "Overdue",
+        "group_today": "Today",
+        "group_tomorrow": "Tomorrow",
+        "group_upcoming": "Upcoming",
+        "all_day": "All day",
+        "stale_warning": "Could not fetch live data; showing cache: {reason}",
+        "network_short": "network error",
+        "months": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+    },
+    "tr": {
+        "token_missing": (
+            "TickTick API token'ı bulunamadı. TickTick web arayüzünde (Ayarlar → Hesap → API Token) "
+            "bir token oluşturup ~/.config/ticktick-widget/token dosyasına kaydet."
+        ),
+        "auth_error": (
+            "API token'ı geçersiz veya yetkisiz (HTTP {status}). TickTick web arayüzünden "
+            "(Ayarlar → Hesap → API Token) yeni bir token oluşturup ~/.config/ticktick-widget/token "
+            "dosyasını güncelle."
+        ),
+        "rate_limit": "TickTick API istek sınırı aşıldı (HTTP 429). Biraz sonra tekrar dene.",
+        "api_error_prefix": "TickTick API hatası (HTTP {status})",
+        "api_unreachable": "TickTick'e ulaşılamadı",
+        "network_error": "Ağ hatası: {reason}",
+        "timeout": "İstek zaman aşımına uğradı.",
+        "bad_response": "API yanıtı okunamadı.",
+        "task_info_missing": "Görev bilgisi alınamadı.",
+        "invalid_id": "Geçersiz görev veya proje kimliği.",
+        "app_not_found": (
+            "TickTick uygulaması bulunamadı. PATH'te ticktick komutu yoksa Flatpak sürümünü "
+            "kurabilir veya TickTick'u elle açabilirsin."
+        ),
+        "app_launch_failed": "TickTick başlatılamadı: {error}",
+        "usage_none": "Komut belirtilmedi (widget-data, complete, abandon, open-app, test, token-status).",
+        "usage_complete": "Kullanım: complete <projectId> <taskId>",
+        "usage_abandon": "Kullanım: abandon <projectId> <taskId>",
+        "unknown_command": "Bilinmeyen komut: {cmd}",
+        "untitled": "(başlıksız)",
+        "inbox": "Gelen Kutusu",
+        "project_default": "Proje",
+        "group_overdue": "Geciken",
+        "group_today": "Bugün",
+        "group_tomorrow": "Yarın",
+        "group_upcoming": "Yaklaşan",
+        "all_day": "Tüm gün",
+        "stale_warning": "Canlı veri alınamadı, önbellek gösteriliyor: {reason}",
+        "network_short": "ağ hatası",
+        "months": ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"],
+    },
+}
+
+
+def pick_language(value: str | None) -> str | None:
+    raw = str(value or "").strip().lower().replace("-", "_")
+    if raw == "tr" or raw.startswith("tr_"):
+        return "tr"
+    if raw == "en" or raw.startswith("en_"):
+        return "en"
+    return None
+
+
+def detect_language() -> str:
+    override = pick_language(os.environ.get("TICKTICK_WIDGET_LANG"))
+    if override:
+        return override
+    for var in ("LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"):
+        for part in str(os.environ.get(var) or "").split(":"):
+            code = pick_language(part)
+            if code:
+                return code
+    return "en"
+
+
+def set_language(value: str | None = None) -> None:
+    global ACTIVE_LANG
+    if value is None:
+        ACTIVE_LANG = detect_language()
+    else:
+        ACTIVE_LANG = pick_language(value) or "en"
+
+
+def t(key: str, **kwargs):
+    table = MESSAGES.get(ACTIVE_LANG, MESSAGES["en"])
+    value = table.get(key, MESSAGES["en"].get(key, key))
+    if kwargs and isinstance(value, str):
+        return value.format(**kwargs)
+    return value
+
+
+def extract_language(argv: list[str]) -> tuple[str | None, list[str]]:
+    lang = None
+    rest: list[str] = []
+    i = 0
+    while i < len(argv):
+        arg = argv[i]
+        if arg == "--lang" and i + 1 < len(argv):
+            lang = argv[i + 1]
+            i += 2
+        elif arg.startswith("--lang="):
+            lang = arg.split("=", 1)[1]
+            i += 1
+        else:
+            rest.append(arg)
+            i += 1
+    return lang, rest
 
 
 class ApiError(Exception):
@@ -65,19 +193,19 @@ def emit(obj: dict) -> None:
 
 
 def token_missing_payload() -> dict:
-    return {"ok": False, "error": "token_missing", "message": TOKEN_MISSING_MESSAGE}
+    return {"ok": False, "error": "token_missing", "message": t("token_missing")}
 
 
 def api_error_payload(exc: ApiError, extra: dict | None = None) -> dict:
     if exc.status in (401, 403):
         code = "auth"
-        msg = AUTH_ERROR_MESSAGE.format(status=exc.status)
+        msg = t("auth_error", status=exc.status)
     elif exc.status == 429:
         code = "rate_limit"
-        msg = "TickTick API istek sınırı aşıldı (HTTP 429). Biraz sonra tekrar dene."
+        msg = t("rate_limit")
     else:
         code = "api_error"
-        prefix = f"TickTick API hatası (HTTP {exc.status})" if exc.status else "TickTick'e ulaşılamadı"
+        prefix = t("api_error_prefix", status=exc.status) if exc.status else t("api_unreachable")
         msg = f"{prefix}: {exc.message}" if exc.message else prefix
     payload = {"ok": False, "error": code, "message": msg}
     if exc.status:
@@ -140,9 +268,9 @@ def api_call(method: str, path: str, token: str, payload=None, query: dict | Non
         detail = (detail or str(exc.reason or "")).strip().replace("\n", " ")[:300]
         raise ApiError(exc.code, detail) from None
     except error.URLError as exc:
-        raise ApiError(0, f"Ağ hatası: {exc.reason}") from None
+        raise ApiError(0, t("network_error", reason=exc.reason)) from None
     except TimeoutError:
-        raise ApiError(0, "İstek zaman aşımına uğradı.") from None
+        raise ApiError(0, t("timeout")) from None
     except OSError as exc:
         raise ApiError(0, str(exc)) from None
     if not body:
@@ -150,7 +278,7 @@ def api_call(method: str, path: str, token: str, payload=None, query: dict | Non
     try:
         return json.loads(body.decode("utf-8"))
     except Exception as exc:
-        raise ApiError(0, "API yanıtı okunamadı.") from exc
+        raise ApiError(0, t("bad_response")) from exc
 
 
 def parse_dt(value) -> datetime | None:
@@ -209,7 +337,7 @@ def load_projects(token: str, force: bool = False) -> list[dict]:
             projects.append(
                 {
                     "id": str(pid),
-                    "name": str(item.get("name") or "Proje"),
+                    "name": str(item.get("name") or t("project_default")),
                     "color": str(item.get("color") or "#888888"),
                     "kind": str(item.get("kind") or "TASK"),
                 }
@@ -279,10 +407,11 @@ def write_last_cache(sig: dict, payload: dict) -> None:
 
 def format_time_label(bucket: str, due_local: datetime, is_all_day: bool) -> str:
     if bucket == "today":
-        return "Tüm gün" if is_all_day else due_local.strftime("%H:%M")
+        return t("all_day") if is_all_day else due_local.strftime("%H:%M")
     if bucket == "tomorrow":
-        return "Tüm gün" if is_all_day else due_local.strftime("%H:%M")
-    day_label = f"{due_local.day} {MONTHS_TR[due_local.month - 1]}"
+        return t("all_day") if is_all_day else due_local.strftime("%H:%M")
+    months = t("months")
+    day_label = f"{due_local.day} {months[due_local.month - 1]}"
     return day_label if is_all_day else f"{day_label} {due_local.strftime('%H:%M')}"
 
 
@@ -294,7 +423,7 @@ def build_widget_data(days_ahead: int, show_overdue: bool, max_per_group: int, f
     days_ahead = max(1, min(13, int(days_ahead)))
     max_per_group = max(1, min(50, int(max_per_group)))
     show_overdue = bool(show_overdue)
-    sig = {"d": days_ahead, "o": show_overdue, "m": max_per_group}
+    sig = {"d": days_ahead, "o": show_overdue, "m": max_per_group, "l": ACTIVE_LANG}
 
     if not force:
         cached = read_last_cache(sig)
@@ -304,7 +433,7 @@ def build_widget_data(days_ahead: int, show_overdue: bool, max_per_group: int, f
     try:
         projects = load_projects(token, force=force)
         project_map: dict[str, dict] = {p["id"]: p for p in projects}
-        project_map.setdefault("inbox", {"id": "inbox", "name": "Gelen Kutusu", "color": "#4772FA"})
+        project_map.setdefault("inbox", {"id": "inbox", "name": t("inbox"), "color": "#4772FA"})
 
         now = datetime.now().astimezone()
         today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
@@ -359,7 +488,7 @@ def build_widget_data(days_ahead: int, show_overdue: bool, max_per_group: int, f
             proj = project_map.get(pid)
             if not proj:
                 if pid == "inbox" or pid.startswith("inbox"):
-                    proj = {"id": pid, "name": "Gelen Kutusu", "color": "#4772FA"}
+                    proj = {"id": pid, "name": t("inbox"), "color": "#4772FA"}
                 else:
                     proj = {"id": pid, "name": "TickTick", "color": "#888888"}
             is_all_day = bool(task.get("isAllDay"))
@@ -367,7 +496,7 @@ def build_widget_data(days_ahead: int, show_overdue: bool, max_per_group: int, f
                 priority = int(task.get("priority") or 0)
             except (TypeError, ValueError):
                 priority = 0
-            title = str(task.get("title") or "").strip() or "(başlıksız)"
+            title = str(task.get("title") or "").strip() or t("untitled")
             buckets[bucket].append(
                 {
                     "id": str(task.get("id")),
@@ -383,10 +512,10 @@ def build_widget_data(days_ahead: int, show_overdue: bool, max_per_group: int, f
             )
 
         group_defs = [
-            ("overdue", "Geciken"),
-            ("today", "Bugün"),
-            ("tomorrow", "Yarın"),
-            ("upcoming", "Yaklaşan"),
+            ("overdue", t("group_overdue")),
+            ("today", t("group_today")),
+            ("tomorrow", t("group_tomorrow")),
+            ("upcoming", t("group_upcoming")),
         ]
         groups: list[dict] = []
         counts = {"overdue": 0, "today": 0, "tomorrow": 0, "upcoming": 0, "total": 0}
@@ -424,7 +553,7 @@ def build_widget_data(days_ahead: int, show_overdue: bool, max_per_group: int, f
             cached = read_last_cache(sig)
             if cached:
                 payload = dict(cached["payload"])
-                payload["warning"] = f"Canlı veri alınamadı, önbellek gösteriliyor: {exc.message or 'ağ hatası'}"
+                payload["warning"] = t("stale_warning", reason=exc.message or t("network_short"))
                 payload["stale"] = True
                 return payload
         return api_error_payload(exc)
@@ -432,7 +561,7 @@ def build_widget_data(days_ahead: int, show_overdue: bool, max_per_group: int, f
 
 def run_complete(project_id: str, task_id: str) -> dict:
     if not ID_RE.match(project_id) or not ID_RE.match(task_id):
-        return {"ok": False, "error": "invalid_id", "message": "Geçersiz görev veya proje kimliği.", "taskId": task_id}
+        return {"ok": False, "error": "invalid_id", "message": t("invalid_id"), "taskId": task_id}
     token = read_token()
     if not token:
         payload = token_missing_payload()
@@ -457,7 +586,7 @@ def run_complete(project_id: str, task_id: str) -> dict:
 
 def run_abandon(project_id: str, task_id: str) -> dict:
     if not ID_RE.match(project_id) or not ID_RE.match(task_id):
-        return {"ok": False, "error": "invalid_id", "message": "Geçersiz görev veya proje kimliği.", "taskId": task_id}
+        return {"ok": False, "error": "invalid_id", "message": t("invalid_id"), "taskId": task_id}
     token = read_token()
     if not token:
         payload = token_missing_payload()
@@ -470,7 +599,7 @@ def run_abandon(project_id: str, task_id: str) -> dict:
             token,
         )
         if not isinstance(task, dict):
-            raise ApiError(0, "Görev bilgisi alınamadı.")
+            raise ApiError(0, t("task_info_missing"))
         fields = (
             "id",
             "projectId",
@@ -544,7 +673,7 @@ def run_open_app() -> dict:
         return {
             "ok": False,
             "error": "app_not_found",
-            "message": "TickTick uygulaması bulunamadı. PATH'te ticktick komutu yoksa Flatpak sürümünü kurabilir veya TickTick'u elle açabilirsin.",
+            "message": t("app_not_found"),
         }
     try:
         subprocess.Popen(
@@ -555,7 +684,7 @@ def run_open_app() -> dict:
             start_new_session=True,
         )
     except OSError as exc:
-        return {"ok": False, "error": "app_launch_failed", "message": f"TickTick başlatılamadı: {exc}"}
+        return {"ok": False, "error": "app_launch_failed", "message": t("app_launch_failed", error=exc)}
     return {"ok": True, "opened": cmd[0]}
 
 
@@ -574,8 +703,10 @@ def run_test() -> dict:
 
 
 def main(argv: list[str]) -> None:
+    lang_option, argv = extract_language(argv)
+    set_language(lang_option)
     if not argv:
-        emit({"ok": False, "error": "usage", "message": "Komut belirtilmedi (widget-data, complete, abandon, open-app, test, token-status)."})
+        emit({"ok": False, "error": "usage", "message": t("usage_none")})
     cmd = argv[0]
     if cmd == "widget-data":
         days_ahead = 7
@@ -612,11 +743,11 @@ def main(argv: list[str]) -> None:
         emit(build_widget_data(days_ahead, bool(show_overdue), max_per_group, force))
     elif cmd == "complete":
         if len(argv) < 3:
-            emit({"ok": False, "error": "usage", "message": "Kullanım: complete <projectId> <taskId>"})
+            emit({"ok": False, "error": "usage", "message": t("usage_complete")})
         emit(run_complete(argv[1], argv[2]))
     elif cmd == "abandon":
         if len(argv) < 3:
-            emit({"ok": False, "error": "usage", "message": "Kullanım: abandon <projectId> <taskId>"})
+            emit({"ok": False, "error": "usage", "message": t("usage_abandon")})
         emit(run_abandon(argv[1], argv[2]))
     elif cmd == "open-app":
         emit(run_open_app())
@@ -626,7 +757,7 @@ def main(argv: list[str]) -> None:
         token = read_token()
         emit({"ok": True, "configured": bool(token), "tokenFile": str(TOKEN_FILE)})
     else:
-        emit({"ok": False, "error": "usage", "message": f"Bilinmeyen komut: {cmd}"})
+        emit({"ok": False, "error": "usage", "message": t("unknown_command", cmd=cmd)})
 
 
 if __name__ == "__main__":

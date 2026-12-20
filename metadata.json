@@ -7,8 +7,8 @@
             }
         ],
         "Category": "Office",
-        "Description": "TickTick görevlerini masaüstünde gösterir; tamamlama ve \"yapmayacağım\" işlemlerini destekler",
-        "Description[en]": "Shows your TickTick tasks on the desktop and lets you complete or abandon them from the widget",
+        "Description": "Shows your TickTick tasks on the desktop and lets you complete or abandon them from the widget",
+        "Description[tr]": "TickTick görevlerini masaüstünde gösterir; tamamlama ve \"yapmayacağım\" işlemlerini destekler",
         "FormFactors": [
             "desktop",
             "horizontal",
