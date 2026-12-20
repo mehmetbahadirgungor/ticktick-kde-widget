@@ -1,0 +1,25 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "hiddenpunk"
+            }
+        ],
+        "Category": "Office",
+        "Description": "TickTick görevlerini masaüstünde gösterir; tamamlama ve \"yapmayacağım\" işlemlerini destekler",
+        "Description[en]": "Shows your TickTick tasks on the desktop and lets you complete or abandon them from the widget",
+        "FormFactors": [
+            "desktop",
+            "horizontal",
+            "vertical"
+        ],
+        "Icon": "task-complete",
+        "Id": "com.hiddenpunk.ticktick",
+        "License": "MIT",
+        "Name": "TickTick",
+        "Name[en]": "TickTick",
+        "Version": "0.1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}
